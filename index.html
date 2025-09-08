@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>생활기록부 행동발달 특기사항 문장 생성기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-6xl mx-auto bg-white p-8 rounded-xl shadow-lg">
+        <h1 class="text-4xl font-bold text-center text-blue-600 mb-6">생활기록부 문장 생성기</h1>
+        <p class="text-center text-gray-600 mb-8">여러 학생의 정보를 입력하여 자연스러운 생활기록부 문장을 한 번에 만들어 보세요.</p>
+        
+        <div class="grid md:grid-cols-2 gap-8">
+            <div class="bg-gray-50 p-6 rounded-lg shadow-inner">
+                <h2 class="text-2xl font-semibold mb-4 text-blue-500">정보 입력</h2>
+                
+                <!-- Number of Students Input -->
+                <div class="mb-6">
+                    <label for="studentCount" class="block text-gray-700 font-medium mb-2">학생 수:</label>
+                    <input type="number" id="studentCount" value="1" min="1" max="15" onchange="generateStudentForms()" class="w-24 p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400">
+                </div>
+
+                <div id="studentForms" class="space-y-6">
+                    <!-- Student forms will be dynamically generated here -->
+                </div>
+                
+                <!-- Generate Button -->
+                <button onclick="generateSentence()" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg shadow-md hover:bg-blue-700 transition duration-300 mt-6">
+                    문장 생성하기
+                </button>
+            </div>
+
+            <!-- Result Display Area -->
+            <div class="bg-gray-50 p-6 rounded-lg shadow-inner flex flex-col">
+                <h2 class="text-2xl font-semibold mb-4 text-green-500">생성된 문장</h2>
+                <div id="result-box" class="flex-grow p-4 bg-white rounded-lg min-h-[300px] whitespace-pre-wrap leading-relaxed text-gray-800 space-y-4">
+                    여기에 결과가 표시됩니다.
+                </div>
+                <!-- Copy Button -->
+                <button onclick="copyToClipboard()" class="mt-4 bg-green-500 text-white font-bold py-3 px-4 rounded-lg shadow-md hover:bg-green-600 transition duration-300">
+                    모두 복사하기
+                </button>
+            </div>
+        </div>
+
+        <!-- Custom Alert Modal -->
+        <div id="alert-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center p-4">
+            <div class="bg-white p-6 rounded-lg shadow-xl max-w-sm w-full text-center">
+                <p id="alert-message" class="text-gray-800 font-medium mb-4">내용이 복사되었습니다!</p>
+                <button onclick="hideAlert()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 전역 변수 설정
+        const studentFormsContainer = document.getElementById('studentForms');
+        const resultBox = document.getElementById('result-box');
+        const alertModal = document.getElementById('alert-modal');
+        const alertMessage = document.getElementById('alert-message');
+
+        /**
+         * 학생 수에 따라 입력 폼을 동적으로 생성하는 함수.
+         */
+        function generateStudentForms() {
+            const count = document.getElementById('studentCount').value;
+            studentFormsContainer.innerHTML = ''; // 기존 폼 삭제
+
+            for (let i = 1; i <= count; i++) {
+                const formHtml = `
+                    <div class="p-4 border border-gray-200 rounded-lg bg-white shadow-sm">
+                        <h3 class="text-lg font-bold text-gray-800 mb-3">학생 ${i}</h3>
+                        <!-- Gender Selection -->
+                        <div class="mb-2">
+                            <label class="block text-sm text-gray-600 font-medium mb-1">성별:</label>
+                            <div class="flex items-center space-x-4">
+                                <label class="inline-flex items-center">
+                                    <input type="radio" name="gender${i}" value="남자" checked class="form-radio text-blue-600 rounded-full">
+                                    <span class="ml-2 text-gray-700">남학생</span>
+                                </label>
+                                <label class="inline-flex items-center">
+                                    <input type="radio" name="gender${i}" value="여자" class="form-radio text-pink-500 rounded-full">
+                                    <span class="ml-2 text-gray-700">여학생</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Strengths Input -->
+                        <div class="mb-2">
+                            <label for="strengths${i}" class="block text-sm text-gray-600 font-medium mb-1">장점 키워드 (쉼표로 구분):</label>
+                            <input type="text" id="strengths${i}" placeholder="예: 적극성, 리더십" class="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm">
+                        </div>
+
+                        <!-- Weaknesses Input -->
+                        <div>
+                            <label for="weaknesses${i}" class="block text-sm text-gray-600 font-medium mb-1">단점 키워드 (쉼표로 구분):</label>
+                            <input type="text" id="weaknesses${i}" placeholder="예: 내성적, 긴장" class="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm">
+                        </div>
+                    </div>
+                `;
+                studentFormsContainer.insertAdjacentHTML('beforeend', formHtml);
+            }
+        }
+
+        /**
+         * 쉼표로 구분된 키워드를 배열로 변환하는 함수.
+         * @param {string} text - 키워드 입력 문자열.
+         * @returns {string[]} - 키워드 배열.
+         */
+        function parseKeywords(text) {
+            return text.split(',').map(keyword => keyword.trim()).filter(keyword => keyword !== '');
+        }
+
+        /**
+         * 문장 생성 로직을 담은 함수.
+         */
+        function generateSentence() {
+            const studentCount = document.getElementById('studentCount').value;
+            let combinedPrompt = '';
+
+            for (let i = 1; i <= studentCount; i++) {
+                const gender = document.querySelector(`input[name="gender${i}"]:checked`).value;
+                const strengthsText = document.getElementById(`strengths${i}`).value;
+                const weaknessesText = document.getElementById(`weaknesses${i}`).value;
+
+                const strengths = parseKeywords(strengthsText);
+                const weaknesses = parseKeywords(weaknessesText);
+
+                combinedPrompt += `
+                --- 학생 ${i} 정보 ---
+                학생 성별: ${gender}
+                장점 키워드: ${strengths.join(', ')}
+                단점 키워드: ${weaknesses.join(', ')}
+                `;
+            }
+
+            const userPrompt = `
+            다음은 여러 학생의 정보와 키워드입니다. 각 학생에 대해 자연스럽고 긍정적인 생활기록부 문장을 생성해 주세요. 각 문장은 '음슴체'로 끝나고, '학생은'과 같은 주어 표현으로 시작하지 않고 학생의 행동이나 특성으로 문장을 시작해 주세요. 각 학생별 문장은 서로 다른 문단으로 구분되어야 합니다.
+
+            문장 구성 원칙:
+            1. 장점을 중심으로 문장을 시작한다.
+            2. 단점을 언급하되, 긍정적으로 보완하려는 노력과 변화를 강조한다.
+            3. 최종적으로 학생의 성장에 대한 기대감을 표현한다.
+            
+            ${combinedPrompt}
+            `;
+
+            // Loading state
+            resultBox.innerHTML = '<div class="flex justify-center items-center h-full"><div class="animate-spin rounded-full h-8 w-8 border-4 border-blue-500 border-t-transparent"></div></div>';
+            
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: {
+                    parts: [{ text: "당신은 학생들의 잠재력과 노력을 긍정적으로 평가하는 경험 많은 교사입니다. 학생의 특성을 정확히 파악하고, 단점까지도 성장의 발판으로 삼는 문장을 작성합니다." }]
+                },
+            };
+
+            const fetchOptions = {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            };
+            
+            // Exponential backoff for API calls
+            const maxRetries = 5;
+            let retryCount = 0;
+            const delay = (ms) => new Promise(res => setTimeout(res, ms));
+
+            async function callApiWithRetry() {
+                try {
+                    const response = await fetch(apiUrl, fetchOptions);
+                    if (!response.ok) {
+                        if (response.status === 429 && retryCount < maxRetries) {
+                            await delay(Math.pow(2, retryCount) * 1000); // Exponential backoff
+                            retryCount++;
+                            return callApiWithRetry();
+                        }
+                        throw new Error(`API response was not ok: ${response.statusText}`);
+                    }
+                    const result = await response.json();
+                    
+                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) {
+                        const sentences = text.split('\n\n').filter(s => s.trim() !== '');
+                        let resultHtml = '';
+                        for(let i = 0; i < sentences.length; i++) {
+                            resultHtml += `<div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200 mb-4">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-2">학생 ${i + 1}</h4>
+                                <p class="whitespace-pre-wrap">${sentences[i].trim()}</p>
+                            </div>`;
+                        }
+                        resultBox.innerHTML = resultHtml;
+                    } else {
+                        resultBox.textContent = "문장 생성에 실패했습니다. 다시 시도해 주세요.";
+                    }
+                } catch (error) {
+                    console.error('Fetch error:', error);
+                    resultBox.textContent = "문장 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.";
+                }
+            }
+
+            callApiWithRetry();
+        }
+
+        /**
+         * 결과 문장을 클립보드에 복사하는 함수.
+         */
+        function copyToClipboard() {
+            const textToCopy = resultBox.textContent;
+            if (textToCopy === "여기에 결과가 표시됩니다." || textToCopy.includes("실패")) {
+                showAlert("복사할 내용이 없습니다.");
+                return;
+            }
+
+            const el = document.createElement('textarea');
+            el.value = textToCopy;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            
+            showAlert("내용이 클립보드에 복사되었습니다!");
+        }
+
+        /**
+         * 커스텀 알림창을 보여주는 함수.
+         * @param {string} message - 알림창에 표시할 메시지.
+         */
+        function showAlert(message) {
+            alertMessage.textContent = message;
+            alertModal.classList.remove('hidden');
+            alertModal.classList.add('flex');
+        }
+
+        /**
+         * 커스텀 알림창을 숨기는 함수.
+         */
+        function hideAlert() {
+            alertModal.classList.add('hidden');
+            alertModal.classList.remove('flex');
+        }
+        
+        // Initial form generation on page load
+        window.onload = generateStudentForms;
+    </script>
+</body>
+</html>
